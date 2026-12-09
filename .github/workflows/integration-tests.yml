@@ -196,3 +196,52 @@ jobs:
           set -euo pipefail
           test -n "${{ steps.stryker-html.outputs.htmlReportPath }}"
           test -f "${{ steps.stryker-html.outputs.htmlReportPath }}"
+
+      # Scenario: the sample retargeted to net11.0 — the image's .NET 11 SDK
+      # and runtime must build and test it. Every scenario above runs the
+      # sample on net10.0, covering the copied-in .NET 10 runtime.
+      - name: Retarget Sample To net11.0
+        run: |
+          set -euo pipefail
+          sed -i 's/net10\.0/net11.0/' tests/Directory.Build.props
+          grep -q '<TargetFramework>net11.0</TargetFramework>' tests/Directory.Build.props
+
+      - name: Run Local Action (net11.0)
+        id: stryker-net11
+        uses: ./
+        with:
+          configFile: tests/stryker-config.json
+          strykerArgs: "--reporter markdown --reporter json"
+
+      - name: Restore Sample Target Framework
+        if: always()
+        run: git checkout -- tests/Directory.Build.props
+
+      - name: Verify Outputs (net11.0)
+        run: |
+          set -euo pipefail
+          test "${{ steps.stryker-net11.outputs.thresholdStatus }}" = "passed"
+          test -n "${{ steps.stryker-net11.outputs.mutationScore }}"
+
+      # Scenario: a root global.json pins SDK 10 — the copied-in .NET 10 SDK
+      # must be found and used. This also catches a Dependabot bump that
+      # accidentally moves the sdk10 stage in the Dockerfile to 11.
+      - name: Stage global.json Pinning SDK 10
+        run: echo '{"sdk":{"version":"10.0.100","rollForward":"latestFeature"}}' > global.json
+
+      - name: Run Local Action (SDK 10 via global.json)
+        id: stryker-sdk10
+        uses: ./
+        with:
+          configFile: tests/stryker-config.json
+          strykerArgs: "--reporter markdown --reporter json"
+
+      - name: Remove global.json
+        if: always()
+        run: rm -f global.json
+
+      - name: Verify Outputs (SDK 10 via global.json)
+        run: |
+          set -euo pipefail
+          test "${{ steps.stryker-sdk10.outputs.thresholdStatus }}" = "passed"
+          test -n "${{ steps.stryker-sdk10.outputs.mutationScore }}"

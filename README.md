@@ -33,7 +33,13 @@ Pass `STRYKER_DASHBOARD_API_KEY` via workflow environment to supply the API key.
 ## Example
 
 > [!NOTE]
-> Runs on the .NET 10 SDK.
+> The image ships the .NET 10 and .NET 11 SDKs and runtimes. A `global.json` in your repository selects the SDK; without one, the newest SDK (.NET 11) is used. Projects targeting `net10.0` or `net11.0` both work.
+>
+> Without a `global.json`, `net10.0` projects are built by the .NET 11 SDK, which can raise new warnings. To keep the .NET 10 SDK, add a `global.json`:
+>
+> ```json
+> { "sdk": { "version": "10.0.100", "rollForward": "latestFeature" } }
+> ```
 
 ```yml
 name: Run Stryker.NET

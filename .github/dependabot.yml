@@ -16,3 +16,19 @@ updates:
       interval: "weekly"
       day: "sunday"
       time: "09:00"
+  - package-ecosystem: "docker"
+    directory: "/"
+    assignees:
+      - "lyndychivs"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "09:00"
+    ignore:
+      # A major bump would turn the sdk10 stage into 11; adding a new major SDK is a manual change.
+      - dependency-name: "mcr.microsoft.com/dotnet/sdk"
+        update-types: ["version-update:semver-major"]
+    groups:
+      dotnet-sdk:
+        patterns:
+          - "mcr.microsoft.com/dotnet/sdk"
